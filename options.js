@@ -4,7 +4,7 @@ function saveOptions(e) {
     foreground: document.querySelector('#foreground').checked,
     suppressConfirm: document.querySelector('#suppress-confirm').checked,
     markRead: document.querySelector('#mark-read').checked,
-    openSaved: document.querySelector('#open-saved').checked,
+    savedUnreadOnly: document.querySelector('#saved-unread-only').checked,
   });
 }
 
@@ -13,7 +13,7 @@ async function restoreOptions() {
   document.querySelector('#foreground').checked = storage.foreground;
   document.querySelector('#suppress-confirm').checked = storage.suppressConfirm;
   document.querySelector('#mark-read').checked = storage.markRead;
-  document.querySelector('#open-saved').checked = storage.openSaved;
+  document.querySelector('#saved-unread-only').checked = !!storage.savedUnreadOnly;
 }
 
 document.addEventListener('DOMContentLoaded', restoreOptions);

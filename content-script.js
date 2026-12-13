@@ -3,15 +3,25 @@ async function shouldConfirmManyTabs() {
   return !storage.suppressConfirm;
 }
 
+async function savedUnreadOnly() {
+  const storage = await browser.storage.local.get('savedUnreadOnly');
+  return !!storage.savedUnreadOnly;
+}
+
 async function shouldMarkRead() {
   const storage = await browser.storage.local.get('markRead');
   return storage.markRead;
 }
 
-async function shouldOpenSaved() {
-  const storage = await browser.storage.local.get('openSaved');
-  return storage.openSaved;
+// The Read later board lives at /i/saved or /i/board/content/user/<id>/tag/global.saved.
+function isSavedPage() {
+  if (/\/i\/saved\b|\/tag\/global\.saved\b/.test(location.pathname)) {
+    return true;
+  }
+  const title = document.querySelector('#header-title');
+  return !!title && title.textContent.trim() === 'Read later';
 }
+
 // Feedly's hashed CSS classes change on every deploy, so only rely on its
 // readable BEM-style class names (entry, entry--read, EntryTitleLink, ...).
 function articleLinks(articles) {
@@ -25,18 +35,21 @@ function articleLinks(articles) {
   return hrefs;
 }
 
-async function open() {
-  let hrefs;
-  if (await shouldOpenSaved()) {
-    const saved = new Set();
-    for (const marker of document.querySelectorAll('.EntryMetadataReadLater')) {
-      const article = marker.closest('article.entry');
-      if (article) saved.add(article);
-    }
-    hrefs = articleLinks(saved);
-  } else {
-    hrefs = articleLinks(document.querySelectorAll('article.entry:not(.entry--read)'));
+function savedArticles() {
+  const saved = new Set();
+  for (const marker of document.querySelectorAll('.EntryMetadataReadLater')) {
+    const article = marker.closest('article.entry');
+    if (article) saved.add(article);
   }
+  return saved;
+}
+
+function unreadArticles() {
+  return document.querySelectorAll('article.entry:not(.entry--read)');
+}
+
+async function openArticles(articles) {
+  const hrefs = articleLinks(articles);
 
   if (hrefs.length >= 5 && await shouldConfirmManyTabs() && !confirm(`Are you sure you want to open ${hrefs.length} tabs`)) {
     return;
@@ -56,7 +69,8 @@ async function open() {
     }
   }
 }
-async function addButton(parent) {
+
+function createButton(label, getArticles) {
   const button = document.createElement('button');
   button.style.borderRadius = '4px';
   button.style.paddingLeft = '11px';
@@ -73,34 +87,42 @@ async function addButton(parent) {
   button.style.background = '#2bb24c';
   button.style.alignItems = 'center';
   button.style.display = 'inline-flex';
-  button.style.textAlign = 'center';
   button.style.lineHeight = '1rem';
   button.style.marginRight = '10px';
   button.style.borderColor = '#2bb24c';
   button.style.borderStyle = 'solid';
-  button.style.position = 'relative'
-  button.classList.add('secondary', 'open-unread');
-
+  button.style.position = 'relative';
   button.type = 'button';
-  button.textContent = 'Open Unread';
-  button.onclick = open;
-  // Insert synchronously so repeated observer callbacks don't add duplicates.
-  parent.insertBefore(button, parent.firstChild);
-
-  if (await shouldOpenSaved()) {
-    button.textContent = 'Open Saved';
-  }
+  button.classList.add('secondary', 'open-articles');
+  button.textContent = label;
+  button.onclick = async () => openArticles(await getArticles());
+  return button;
 }
 
-const observer = new MutationObserver(() => {
+// Synchronous so repeated observer callbacks can't add duplicates. Feedly is a
+// single-page app, so the buttons are rebuilt when the page kind changes.
+function syncButtons() {
   const parent = document.querySelector('header.Header .Header__actions');
+  if (!parent) return;
 
-  if (parent && !parent.querySelector('.open-unread')) {
-    addButton(parent);
-  }
-});
+  const mode = isSavedPage() ? 'saved' : 'unread';
+  const existing = parent.querySelector('.open-articles');
+  if (existing && existing.dataset.mode === mode) return;
+  if (existing) existing.remove();
+
+  // One button. On Read later it opens all saved articles, or only the unread
+  // ones when "savedUnreadOnly" is set in the options.
+  const button = mode === 'saved'
+    ? createButton('Open Saved', async () => ((await savedUnreadOnly()) ? unreadArticles() : savedArticles()))
+    : createButton('Open Unread', unreadArticles);
+  button.dataset.mode = mode;
+  parent.insertBefore(button, parent.firstChild);
+}
+
+const observer = new MutationObserver(syncButtons);
 
 observer.observe(document.querySelector('body'), {
   childList: true,
   subtree: true,
 });
+syncButtons();
