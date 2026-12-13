@@ -1,9 +1,17 @@
 {
   "manifest_version": 2,
   "name": "Feedly Open All",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Adds a button to feedly.com to open all unread or saved articles in new tabs.",
   "homepage_url": "https://github.com/SolidAxel/ff-feedly-open-articles",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{b7f043b6-53a5-488a-9b14-19de0cf66299}",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "content_scripts": [
     {
       "matches": [
