@@ -2,6 +2,8 @@
 
 A Firefox add-on that adds a button to [Feedly](https://feedly.com) to open all unread or saved articles in new tabs.
 
+**[Get it on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/feedly-open-all/)**
+
 ![Open Unread button on a Feedly feed](docs/screenshots/window-open-unread.png)
 
 ## Features
