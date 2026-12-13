@@ -1,4 +1,4 @@
-# Feedly Open All
+# <img src="icons/icon-128.png" width="40" height="40" align="absmiddle" alt=""> Feedly Open All
 
 A Firefox add-on that adds a button to [Feedly](https://feedly.com) to open all unread or saved articles in new tabs.
 
