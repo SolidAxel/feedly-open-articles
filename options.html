@@ -3,20 +3,196 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #ffffff;
+            --fg: #1d1f21;
+            --muted: #6b7075;
+            --border: #e3e5e8;
+            --track: #c9cdd2;
+            --accent: #2bb24c;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1f2124;
+                --fg: #e8eaed;
+                --muted: #9aa0a6;
+                --border: #33363a;
+                --track: #4a4e54;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            width: 340px;
+            background: var(--bg);
+            color: var(--fg);
+            font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header img {
+            width: 24px;
+            height: 24px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--accent);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .status.visible {
+            opacity: 1;
+        }
+
+        section {
+            padding: 6px 16px 10px;
+        }
+
+        section + section {
+            border-top: 1px solid var(--border);
+        }
+
+        h2 {
+            margin: 8px 0 2px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 8px 0;
+            cursor: pointer;
+        }
+
+        .text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title {
+            font-weight: 500;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* Toggle switch built on a real checkbox, so it stays keyboard accessible. */
+        .row input {
+            appearance: none;
+            flex: none;
+            position: relative;
+            width: 34px;
+            height: 20px;
+            margin: 0;
+            border-radius: 10px;
+            background: var(--track);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .row input::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s;
+        }
+
+        .row input:checked {
+            background: var(--accent);
+        }
+
+        .row input:checked::after {
+            transform: translateX(14px);
+        }
+
+        .row input:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+    </style>
 </head>
 
 <body>
 
+<header>
+    <img src="icons/icon_x48.png" alt="">
+    <h1>Feedly Open All</h1>
+    <span class="status" id="status" role="status">Saved</span>
+</header>
+
 <form>
-    <label><input type="checkbox" id="foreground">Open tabs in foreground</label>
-    <br>
-    <label><input type="checkbox" id="suppress-confirm">Suppress confirmation for opening >= 5 tabs</label>
-    <br>
-    <label><input type="checkbox" id="mark-read">Mark opened as read</label>
-    <br>
-    <label><input type="checkbox" id="saved-unread-only">On Read later, open only unread saved articles</label>
-    <br>
-    <button type="submit">Save</button>
+    <section>
+        <h2>Opening tabs</h2>
+        <label class="row">
+            <span class="text">
+                <span class="title">Open in foreground</span>
+                <span class="hint">Switch to each new tab as it opens</span>
+            </span>
+            <input type="checkbox" id="foreground">
+        </label>
+        <label class="row">
+            <span class="text">
+                <span class="title">Skip confirmation</span>
+                <span class="hint">Don't ask before opening 5 or more tabs</span>
+            </span>
+            <input type="checkbox" id="suppress-confirm">
+        </label>
+        <label class="row">
+            <span class="text">
+                <span class="title">Mark as read</span>
+                <span class="hint">Mark articles read after opening them</span>
+            </span>
+            <input type="checkbox" id="mark-read">
+        </label>
+    </section>
+
+    <section>
+        <h2>Read later</h2>
+        <label class="row">
+            <span class="text">
+                <span class="title">Unread only</span>
+                <span class="hint">"Open Saved" skips saved articles you've already read</span>
+            </span>
+            <input type="checkbox" id="saved-unread-only">
+        </label>
+    </section>
 </form>
 
 <script src="browser-polyfill.min.js"></script>
