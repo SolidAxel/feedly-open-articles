@@ -12,49 +12,48 @@ async function shouldOpenSaved() {
   const storage = await browser.storage.local.get('openSaved');
   return storage.openSaved;
 }
+// Feedly's hashed CSS classes change on every deploy, so only rely on its
+// readable BEM-style class names (entry, entry--read, EntryTitleLink, ...).
+function articleLinks(articles) {
+  const hrefs = [];
+  for (const article of articles) {
+    const link = article.querySelector('a.EntryTitleLink');
+    if (link && link.href) {
+      hrefs.push(link.href);
+    }
+  }
+  return hrefs;
+}
+
 async function open() {
-  let unread;
-  let saved;
+  let hrefs;
   if (await shouldOpenSaved()) {
-    saved = document.getElementsByClassName('EntryMetadataReadLater');
-    console.log(saved)
+    const saved = new Set();
+    for (const marker of document.querySelectorAll('.EntryMetadataReadLater')) {
+      const article = marker.closest('article.entry');
+      if (article) saved.add(article);
+    }
+    hrefs = articleLinks(saved);
   } else {
-    unread = document.getElementsByClassName('entry u4');
+    hrefs = articleLinks(document.querySelectorAll('article.entry:not(.entry--read)'));
   }
 
-
-  if (await shouldOpenSaved()) {
-    if (saved.length >= 5 && await shouldConfirmManyTabs() && !confirm(`Are you sure you want to open ${saved.length} tabs`)) {
-      return;
-    }
-    for (const x of saved) {
-      // noinspection ES6MissingAwait
-      browser.runtime.sendMessage({
-        href: x.parentElement.parentElement.parentElement.parentElement.parentElement.parentElement.querySelector('a[class*="EntryTitleLink"]').href,
-      });
-    }
-  } else {
-    if (unread.length >= 5 && await shouldConfirmManyTabs() && !confirm(`Are you sure you want to open ${unread.length} tabs`)) {
-      return;
-    }
-    for (var i = 0; i < unread.length; i++) {
-      // Only if there is only single class
-      if (unread[i].className == 'entry u4') {
-        // Do something with the element e[i]
-        browser.runtime.sendMessage({
-          href: unread[i].querySelector('a[class*="EntryTitleLink"]').href,
-        });
-      }
-    }
+  if (hrefs.length >= 5 && await shouldConfirmManyTabs() && !confirm(`Are you sure you want to open ${hrefs.length} tabs`)) {
+    return;
   }
-
+  for (const href of hrefs) {
+    // noinspection ES6MissingAwait
+    browser.runtime.sendMessage({ href });
+  }
 
   if (await shouldMarkRead()) {
-    document.getElementsByClassName('MarkAsReadButton')[0].click();
-
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-
-    document.querySelector('li.MenuItem:nth-child(2)').click();
+    const markRead = document.querySelector('.MarkAsReadButton, button[aria-label^="Mark" i][aria-label*="read" i]');
+    if (markRead) {
+      markRead.click();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const confirmItem = document.querySelector('li.MenuItem:nth-child(2)');
+      if (confirmItem) confirmItem.click();
+    }
   }
 }
 async function addButton(parent) {
@@ -82,20 +81,22 @@ async function addButton(parent) {
   button.style.position = 'relative'
   button.classList.add('secondary', 'open-unread');
 
-  if (await shouldOpenSaved()) {
-    button.innerHTML = 'Open Saved';
-  } else {
-    button.innerHTML = 'Open Unread';
-  }
+  button.type = 'button';
+  button.textContent = 'Open Unread';
   button.onclick = open;
+  // Insert synchronously so repeated observer callbacks don't add duplicates.
   parent.insertBefore(button, parent.firstChild);
+
+  if (await shouldOpenSaved()) {
+    button.textContent = 'Open Saved';
+  }
 }
 
 const observer = new MutationObserver(() => {
-  const parent = document.getElementsByClassName('okOnNFlwXtGnQCE5o7BA');
+  const parent = document.querySelector('header.Header .Header__actions');
 
-  if (parent.length && !parent[0].querySelector('.open-unread')) {
-    addButton(parent[0]);
+  if (parent && !parent.querySelector('.open-unread')) {
+    addButton(parent);
   }
 });
 
