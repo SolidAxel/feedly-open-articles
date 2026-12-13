@@ -9,5 +9,6 @@ module.exports = {
     'obj',
     '*.iml',
     'README.md',
+    'docs',
   ],
 };
